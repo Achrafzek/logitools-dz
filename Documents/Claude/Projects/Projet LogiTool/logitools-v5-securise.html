@@ -1,0 +1,1469 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LogiTools DZ - Système de Gestion Commercial</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --dz-green: #006233; --dz-green-dark: #004D28; --dz-green-light: #00853D;
+            --dz-red: #D21034; --dz-red-dark: #B00D2B; --dz-white: #FFFFFF;
+            --sand: #E8D5B7; --sand-dark: #C4A57B; --sand-light: #F5EAD8;
+            --dune: #D4A574; --terracotta: #C7522A;
+            --dark: #0F1419; --success: #00853D; --warning: #FF9800; --danger: #D21034; --info: #2196F3;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #F5EAD8 0%, #E8D5B7 50%, #D4A574 100%);
+            color: var(--dark); line-height: 1.6; min-height: 100vh; transition: direction 0.3s;
+        }
+
+        body.rtl {
+            direction: rtl;
+            font-family: 'Tajawal', 'Segoe UI', Arial, sans-serif;
+        }
+        body.rtl .header-content { flex-direction: row-reverse; }
+        body.rtl .logo-area { flex-direction: row-reverse; }
+        body.rtl .section-header { flex-direction: row-reverse; }
+        body.rtl .kpi-header { flex-direction: row-reverse; }
+        body.rtl table { direction: rtl; }
+        body.rtl th { text-align: right; }
+        body.rtl .form-grid { direction: rtl; }
+        body.rtl .modal-header { flex-direction: row-reverse; }
+        body.rtl .alert { flex-direction: row-reverse; border-left: none; border-right: 6px solid; }
+        body.rtl .kpi-card { border-left: none; border-right: 6px solid var(--dz-green); }
+        body.rtl .kpi-card.red { border-right-color: var(--dz-red); }
+        body.rtl .kpi-card.warning { border-right-color: var(--warning); }
+        body.rtl .quick-filters { flex-direction: row-reverse; }
+        body.rtl .nav-tabs { flex-direction: row-reverse; }
+        body.rtl .inv-summary { flex-direction: row-reverse; }
+
+        /* ==================== LOGIN SCREEN ==================== */
+        .login-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(135deg, #004D28 0%, #006233 30%, #00853D 60%, #D4A574 100%);
+            z-index: 9999; display: flex; justify-content: center; align-items: center;
+        }
+        .login-overlay.hidden { display: none; }
+        .login-box {
+            background: white; padding: 3rem; border-radius: 24px; width: 90%; max-width: 420px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3); text-align: center;
+            border-top: 6px solid var(--dz-green);
+        }
+        .login-box .logo-lg { font-size: 4rem; margin-bottom: 0.5rem; }
+        .login-box h2 { font-size: 2rem; color: var(--dz-green); font-weight: 900; margin-bottom: 0.3rem; }
+        .login-box .login-subtitle { color: #888; margin-bottom: 2rem; font-size: 0.95rem; }
+        .login-field { margin-bottom: 1.2rem; text-align: left; }
+        .login-field label { display: block; font-weight: 700; margin-bottom: 0.4rem; color: var(--dark); font-size: 0.9rem; }
+        .login-field input {
+            width: 100%; padding: 0.9rem 1rem; border: 2px solid var(--sand); border-radius: 12px;
+            font-size: 1rem; transition: border 0.3s;
+        }
+        .login-field input:focus { outline: none; border-color: var(--dz-green); box-shadow: 0 0 0 3px rgba(0,98,51,0.1); }
+        .login-btn {
+            width: 100%; padding: 1rem; background: linear-gradient(135deg, var(--dz-green), var(--dz-green-light));
+            color: white; border: none; border-radius: 12px; font-size: 1.1rem; font-weight: 800;
+            cursor: pointer; transition: all 0.3s; margin-top: 0.5rem;
+        }
+        .login-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,98,51,0.4); }
+        .login-btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+        .login-error { color: var(--danger); font-weight: 700; margin-top: 1rem; font-size: 0.9rem; display: none; }
+        .login-trial-info {
+            margin-top: 1.5rem; padding: 1rem; background: #FFF3E0; border-radius: 12px;
+            font-size: 0.85rem; color: #E65100; display: none;
+        }
+        .license-expired-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85); z-index: 99999; display: none;
+            justify-content: center; align-items: center;
+        }
+        .license-expired-overlay.active { display: flex; }
+        .expired-box {
+            background: white; padding: 3rem; border-radius: 24px; max-width: 500px; width: 90%;
+            text-align: center; border-top: 6px solid var(--dz-red);
+        }
+        .expired-box .icon { font-size: 4rem; margin-bottom: 1rem; }
+        .expired-box h2 { color: var(--dz-red); margin-bottom: 1rem; }
+        .expired-box p { color: #666; margin-bottom: 1.5rem; line-height: 1.8; }
+        .expired-box .contact-btn {
+            padding: 0.8rem 2rem; background: var(--dz-green); color: white; border: none;
+            border-radius: 12px; font-size: 1rem; font-weight: 700; cursor: pointer;
+        }
+
+        /* ==================== FLAG PATTERN ==================== */
+        .flag-pattern {
+            position: fixed; top: 0; left: 0; width: 100%; height: 4px;
+            background: linear-gradient(90deg, var(--dz-green) 0%, var(--dz-green) 33%, var(--dz-white) 33%, var(--dz-white) 66%, var(--dz-red) 66%, var(--dz-red) 100%);
+            z-index: 10000;
+        }
+
+        /* ==================== HEADER ==================== */
+        .header {
+            background: linear-gradient(135deg, var(--dz-green), var(--dz-green-dark));
+            color: white; padding: 1.5rem 2rem;
+            box-shadow: 0 4px 20px rgba(0,98,51,0.3);
+            position: sticky; top: 0; z-index: 1000;
+            border-bottom: 3px solid var(--dz-red);
+        }
+        .header-content { max-width: 1600px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; }
+        .logo-area { display: flex; align-items: center; gap: 1.5rem; }
+        .logo-icon { font-size: 3rem; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2)); }
+        .logo-text h1 { font-size: 2rem; font-weight: 900; margin-bottom: 0.3rem; text-shadow: 2px 2px 4px rgba(0,0,0,0.2); }
+        .logo-text .subtitle { font-size: 0.9rem; opacity: 0.95; display: flex; align-items: center; gap: 0.5rem; }
+        .logo-text .subtitle .star { color: var(--dz-red); }
+
+        /* Nav Tabs */
+        .nav-tabs { display: flex; gap: 0.5rem; background: rgba(255,255,255,0.1); padding: 0.5rem; border-radius: 12px; }
+        .nav-tab {
+            padding: 0.8rem 1.2rem; background: rgba(255,255,255,0.1); border: none; color: white;
+            border-radius: 8px; cursor: pointer; font-weight: 600; transition: all 0.3s;
+            display: flex; align-items: center; gap: 0.5rem; font-size: 0.9rem;
+        }
+        .nav-tab:hover { background: rgba(255,255,255,0.2); transform: translateY(-2px); }
+        .nav-tab.active { background: var(--dz-red); box-shadow: 0 4px 12px rgba(210,16,52,0.4); }
+
+        .header-actions { display: flex; align-items: center; gap: 0.8rem; }
+
+        /* ==================== MAIN CONTAINER ==================== */
+        .container { max-width: 1600px; margin: 2rem auto; padding: 0 2rem; }
+        .main-app { display: none; }
+        .main-app.active { display: block; }
+
+        /* Dashboard Grid */
+        .dashboard { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem; margin-bottom: 2rem; }
+
+        /* KPI Cards */
+        .kpi-card {
+            background: white; padding: 2rem; border-radius: 20px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.1); position: relative; overflow: hidden;
+            transition: all 0.3s; border-left: 6px solid var(--dz-green);
+        }
+        .kpi-card::before {
+            content: ''; position: absolute; top: 0; right: 0; width: 100px; height: 100px;
+            background: linear-gradient(135deg, transparent 30%, var(--sand-light) 100%); border-radius: 0 20px 0 100%;
+        }
+        .kpi-card:hover { transform: translateY(-5px); box-shadow: 0 12px 32px rgba(0,98,51,0.15); }
+        .kpi-card.red { border-left-color: var(--dz-red); }
+        .kpi-card.warning { border-left-color: var(--warning); }
+        .kpi-header { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem; }
+        .kpi-icon { font-size: 2.5rem; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.1)); }
+        .kpi-title { font-size: 0.9rem; color: #666; text-transform: uppercase; letter-spacing: 1px; font-weight: 700; }
+        .kpi-value { font-size: 2.8rem; font-weight: 900; color: var(--dz-green); margin-bottom: 0.5rem; position: relative; z-index: 1; }
+        .kpi-card.red .kpi-value { color: var(--dz-red); }
+        .kpi-card.warning .kpi-value { color: var(--warning); }
+        .kpi-subtitle { font-size: 0.85rem; color: #888; display: flex; align-items: center; gap: 0.5rem; }
+        .kpi-trend { display: inline-flex; align-items: center; padding: 0.3rem 0.6rem; border-radius: 12px; font-size: 0.75rem; font-weight: 700; }
+        .kpi-trend.up { background: #E8F5E9; color: var(--success); }
+        .kpi-trend.down { background: #FFEBEE; color: var(--danger); }
+
+        /* Section Cards */
+        .section-card {
+            background: white; padding: 2rem; border-radius: 20px;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.08); margin-bottom: 2rem;
+            border-top: 4px solid var(--dz-green);
+        }
+        .section-header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 2rem; padding-bottom: 1rem; border-bottom: 2px solid var(--sand);
+        }
+        .section-title { font-size: 1.8rem; font-weight: 900; color: var(--dz-green); display: flex; align-items: center; gap: 1rem; }
+        .section-icon { font-size: 2rem; }
+
+        /* Buttons */
+        .btn {
+            padding: 0.9rem 1.8rem; border: none; border-radius: 12px; font-weight: 700;
+            cursor: pointer; transition: all 0.3s; display: inline-flex; align-items: center; gap: 0.5rem; font-size: 1rem;
+        }
+        .btn-primary { background: linear-gradient(135deg, var(--dz-green), var(--dz-green-light)); color: white; box-shadow: 0 4px 12px rgba(0,98,51,0.3); }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,98,51,0.4); }
+        .btn-danger { background: linear-gradient(135deg, var(--dz-red), var(--dz-red-dark)); color: white; }
+        .btn-secondary { background: var(--sand); color: var(--dark); }
+        .btn-sm { padding: 0.4rem 0.8rem; font-size: 0.85rem; }
+
+        /* Alerts */
+        .alert {
+            padding: 1.5rem; border-radius: 16px; margin-bottom: 1.5rem;
+            display: flex; align-items: center; gap: 1rem; border-left: 6px solid;
+            animation: slideIn 0.4s ease;
+        }
+        @keyframes slideIn { from { transform: translateX(-100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        .alert-danger { background: linear-gradient(135deg, #FFEBEE, #FFCDD2); border-left-color: var(--dz-red); color: #C62828; }
+        .alert-warning { background: linear-gradient(135deg, #FFF3E0, #FFE0B2); border-left-color: var(--warning); color: #E65100; }
+        .alert-success { background: linear-gradient(135deg, #E8F5E9, #C8E6C9); border-left-color: var(--success); color: #2E7D32; }
+        .alert-icon { font-size: 2rem; }
+        .alert-content strong { font-weight: 900; }
+
+        /* Table */
+        .table-container { overflow-x: auto; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+        table { width: 100%; border-collapse: collapse; background: white; }
+        thead { background: linear-gradient(135deg, var(--dz-green), var(--dz-green-dark)); color: white; }
+        th { padding: 1.2rem; text-align: left; font-weight: 800; text-transform: uppercase; font-size: 0.85rem; letter-spacing: 0.5px; }
+        td { padding: 1rem 1.2rem; border-bottom: 1px solid var(--sand-light); }
+        tbody tr { transition: background 0.2s; }
+        tbody tr:hover { background: var(--sand-light); }
+
+        /* Badges */
+        .badge { display: inline-block; padding: 0.5rem 1rem; border-radius: 20px; font-size: 0.8rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; }
+        .badge-success { background: linear-gradient(135deg, #E8F5E9, #C8E6C9); color: var(--success); }
+        .badge-warning { background: linear-gradient(135deg, #FFF3E0, #FFE0B2); color: var(--warning); }
+        .badge-danger { background: linear-gradient(135deg, #FFEBEE, #FFCDD2); color: var(--danger); }
+        .badge-info { background: linear-gradient(135deg, #E3F2FD, #BBDEFB); color: var(--info); }
+
+        /* Forms */
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1.5rem; margin-bottom: 2rem; }
+        .form-group label { display: block; font-weight: 700; margin-bottom: 0.5rem; color: var(--dark); }
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%; padding: 0.9rem; border: 2px solid var(--sand); border-radius: 10px; font-size: 1rem; transition: border 0.3s;
+        }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+            outline: none; border-color: var(--dz-green); box-shadow: 0 0 0 3px rgba(0,98,51,0.1);
+        }
+
+        /* Charts */
+        .charts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 2rem; margin-top: 2rem; }
+        .chart-card { background: white; padding: 2rem; border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.06); border-top: 3px solid var(--dz-green); }
+        .chart-title { font-size: 1.3rem; font-weight: 800; color: var(--dz-green); margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.5rem; }
+
+        /* Modal */
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 2000; justify-content: center; align-items: center; backdrop-filter: blur(4px); }
+        .modal.active { display: flex; }
+        .modal-content { background: white; padding: 2.5rem; border-radius: 24px; max-width: 800px; width: 90%; max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,0.3); border-top: 6px solid var(--dz-green); }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; padding-bottom: 1rem; border-bottom: 3px solid var(--sand); }
+        .modal-title { font-size: 1.8rem; font-weight: 900; color: var(--dz-green); }
+        .close-modal { font-size: 2rem; cursor: pointer; color: #666; transition: color 0.3s; }
+        .close-modal:hover { color: var(--dz-red); }
+
+        /* Tabs */
+        .tab-content { display: none; }
+        .tab-content.active { display: block; animation: fadeIn 0.3s; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* Quick filters */
+        .quick-filters { display: flex; gap: 1rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
+        .filter-chip { padding: 0.7rem 1.2rem; background: var(--sand-light); border: 2px solid var(--sand); border-radius: 25px; cursor: pointer; font-weight: 600; transition: all 0.3s; }
+        .filter-chip:hover { background: var(--sand); border-color: var(--dz-green); }
+        .filter-chip.active { background: var(--dz-green); color: white; border-color: var(--dz-green); }
+
+        /* ==================== INVENTORY SECTION ==================== */
+        .inv-date-picker { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem; }
+        .inv-date-picker input[type="date"] {
+            padding: 0.7rem 1rem; border: 2px solid var(--sand); border-radius: 10px;
+            font-size: 1rem; font-weight: 600;
+        }
+        .inv-summary {
+            display: flex; gap: 1.5rem; margin-bottom: 2rem; flex-wrap: wrap;
+        }
+        .inv-stat {
+            background: white; padding: 1.2rem 2rem; border-radius: 16px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.06); text-align: center; flex: 1; min-width: 180px;
+        }
+        .inv-stat .inv-stat-value { font-size: 2rem; font-weight: 900; color: var(--dz-green); }
+        .inv-stat .inv-stat-label { font-size: 0.85rem; color: #888; margin-top: 0.3rem; }
+        .inv-stat.danger .inv-stat-value { color: var(--danger); }
+        .inv-stat.warning .inv-stat-value { color: var(--warning); }
+        .inv-stat.success .inv-stat-value { color: var(--success); }
+
+        .inv-input {
+            width: 80px; padding: 0.5rem; border: 2px solid var(--sand); border-radius: 8px;
+            font-size: 1rem; text-align: center; font-weight: 700;
+        }
+        .inv-input:focus { border-color: var(--dz-green); outline: none; }
+        .inv-diff { font-weight: 800; font-size: 1.1rem; }
+        .inv-diff.positive { color: var(--success); }
+        .inv-diff.negative { color: var(--danger); }
+        .inv-diff.zero { color: #888; }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .header-content { flex-direction: column; gap: 1rem; }
+            .nav-tabs { width: 100%; overflow-x: auto; }
+            .dashboard { grid-template-columns: 1fr; }
+            .charts-grid { grid-template-columns: 1fr; }
+            .header-actions { flex-wrap: wrap; justify-content: center; }
+        }
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+    <!-- ==================== LICENSE EXPIRED OVERLAY ==================== -->
+    <div class="license-expired-overlay" id="licenseExpiredOverlay">
+        <div class="expired-box">
+            <div class="icon">🔒</div>
+            <h2 id="expiredTitle">Licence Expirée</h2>
+            <p id="expiredMsg">Votre période d'essai est terminée. Pour continuer à utiliser LogiTools DZ, veuillez contacter notre équipe commerciale pour obtenir une licence complète.</p>
+            <button class="expired-box .contact-btn" onclick="window.location.href='mailto:contact@logitools-dz.com'" style="padding:0.8rem 2rem;background:var(--dz-green);color:white;border:none;border-radius:12px;font-size:1rem;font-weight:700;cursor:pointer;">
+                <span id="expiredBtn">📧 Contacter LogiTools DZ</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== LOGIN SCREEN ==================== -->
+    <div class="login-overlay" id="loginOverlay">
+        <div class="login-box">
+            <div class="logo-lg">🇩🇿</div>
+            <h2>LogiTools DZ</h2>
+            <p class="login-subtitle" id="loginSubtitle">Connectez-vous à votre espace</p>
+            <div class="login-field">
+                <label id="loginUserLabel">Identifiant</label>
+                <input type="text" id="loginUser" placeholder="Votre identifiant">
+            </div>
+            <div class="login-field">
+                <label id="loginPassLabel">Mot de passe</label>
+                <input type="password" id="loginPass" placeholder="Votre mot de passe" onkeypress="if(event.key==='Enter')doLogin()">
+            </div>
+            <button class="login-btn" id="loginBtn" onclick="doLogin()">Se connecter</button>
+            <div class="login-error" id="loginError"></div>
+            <div class="login-trial-info" id="trialInfo"></div>
+        </div>
+    </div>
+
+    <!-- ==================== MAIN APPLICATION ==================== -->
+    <div class="main-app" id="mainApp">
+        <div class="flag-pattern"></div>
+
+        <!-- Header -->
+        <div class="header">
+            <div class="header-content">
+                <div class="logo-area">
+                    <div class="logo-icon">🇩🇿</div>
+                    <div class="logo-text">
+                        <h1 id="appTitle">LogiTools DZ</h1>
+                        <div class="subtitle">
+                            <span id="appSubtitle">Système de Gestion Commercial</span>
+                            <span class="star">⭐</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="nav-tabs">
+                    <button class="nav-tab active" onclick="switchTab('dashboard')" data-tab="dashboard">
+                        <span id="tabDashboard">📊 Tableau de Bord</span>
+                    </button>
+                    <button class="nav-tab" onclick="switchTab('stock')" data-tab="stock">
+                        <span id="tabStock">📦 Stock</span>
+                    </button>
+                    <button class="nav-tab" onclick="switchTab('inventory')" data-tab="inventory">
+                        <span id="tabInventory">📋 Inventaire</span>
+                    </button>
+                    <button class="nav-tab" onclick="switchTab('oversales')" data-tab="oversales">
+                        <span id="tabOversales">🔴 Surventes</span>
+                    </button>
+                    <button class="nav-tab" onclick="switchTab('analysis')" data-tab="analysis">
+                        <span id="tabAnalysis">📈 Analyses</span>
+                    </button>
+                </div>
+
+                <div class="header-actions">
+                    <button class="btn btn-secondary" onclick="toggleLanguage()" style="padding:0.8rem 1.2rem;display:flex;align-items:center;gap:0.5rem;">
+                        <span id="langIcon">🇫🇷</span>
+                        <span id="langText">عربية</span>
+                    </button>
+                    <button class="btn btn-danger" onclick="doLogout()" style="padding:0.8rem 1.2rem;display:flex;align-items:center;gap:0.5rem;">
+                        <span id="logoutBtn">🚪 Déconnexion</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="container">
+            <!-- ==================== TAB 1: Dashboard ==================== -->
+            <div class="tab-content active" id="dashboard-tab">
+                <div class="dashboard">
+                    <div class="kpi-card">
+                        <div class="kpi-header">
+                            <div class="kpi-icon">📦</div>
+                            <div class="kpi-title" id="kpiProducts">Produits en Stock</div>
+                        </div>
+                        <div class="kpi-value" id="totalProducts">0</div>
+                        <div class="kpi-subtitle" id="kpiRefActive">Références actives</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-header">
+                            <div class="kpi-icon">💰</div>
+                            <div class="kpi-title" id="kpiValue">Valeur Totale</div>
+                        </div>
+                        <div class="kpi-value" id="totalValue">0 DA</div>
+                        <div class="kpi-subtitle">
+                            <span id="kpiStockValue">Valorisation stock</span>
+                            <span class="kpi-trend up">↗ +5.2%</span>
+                        </div>
+                    </div>
+                    <div class="kpi-card warning">
+                        <div class="kpi-header">
+                            <div class="kpi-icon">⚠️</div>
+                            <div class="kpi-title" id="kpiAlerts">Alertes Seuil</div>
+                        </div>
+                        <div class="kpi-value" id="lowStockAlerts">0</div>
+                        <div class="kpi-subtitle" id="kpiToReorder">Produits à réapprovisionner</div>
+                    </div>
+                    <div class="kpi-card red">
+                        <div class="kpi-header">
+                            <div class="kpi-icon">🚨</div>
+                            <div class="kpi-title" id="kpiRuptures">Ruptures</div>
+                        </div>
+                        <div class="kpi-value" id="outOfStock">0</div>
+                        <div class="kpi-subtitle" id="kpiOutStock">Stock épuisé</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-header">
+                            <div class="kpi-icon">🔄</div>
+                            <div class="kpi-title" id="kpiRotation">Rotation Stock</div>
+                        </div>
+                        <div class="kpi-value">4.2x</div>
+                        <div class="kpi-subtitle">
+                            <span id="kpiPerYear">Fois par an</span>
+                            <span class="kpi-trend up" id="kpiExcellent">Excellent</span>
+                        </div>
+                    </div>
+                </div>
+                <div id="alertsSection"></div>
+                <div class="section-card">
+                    <div class="section-header">
+                        <div class="section-title">
+                            <span class="section-icon">📊</span>
+                            <span id="sectionGraphics">Analyses Graphiques</span>
+                        </div>
+                    </div>
+                    <div class="charts-grid">
+                        <div class="chart-card">
+                            <div class="chart-title" id="chartCategory">📦 Stock par Catégorie</div>
+                            <canvas id="categoryChart"></canvas>
+                        </div>
+                        <div class="chart-card">
+                            <div class="chart-title" id="chartTop5">💰 Top 5 Produits (Valeur)</div>
+                            <canvas id="valueChart"></canvas>
+                        </div>
+                        <div class="chart-card">
+                            <div class="chart-title" id="chartOversales">🔴 Surventes par Mois</div>
+                            <canvas id="oversalesChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== TAB 2: Stock ==================== -->
+            <div class="tab-content" id="stock-tab">
+                <div class="section-card">
+                    <div class="section-header">
+                        <div class="section-title">
+                            <span class="section-icon">📦</span>
+                            <span id="sectionStock">Gestion des Stocks</span>
+                        </div>
+                        <button class="btn btn-primary" onclick="openProductModal()" id="btnNewProduct">
+                            ➕ Nouveau Produit
+                        </button>
+                    </div>
+                    <div class="quick-filters" id="stockFilters">
+                        <div class="filter-chip active" onclick="filterStock('all')" id="filterAll">Tous</div>
+                        <div class="filter-chip" onclick="filterStock('ok')" id="filterOk">Stock OK</div>
+                        <div class="filter-chip" onclick="filterStock('low')" id="filterLow">Stock Faible</div>
+                        <div class="filter-chip" onclick="filterStock('out')" id="filterOut">Rupture</div>
+                        <div class="filter-chip" onclick="filterStock('regulated')" id="filterRegulated">⚖️ Prix Réglementé</div>
+                    </div>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th id="thRef">Réf</th>
+                                    <th id="thProduct">Produit</th>
+                                    <th id="thCategory">Catégorie</th>
+                                    <th id="thQty">Qté</th>
+                                    <th id="thMin">Seuil Min</th>
+                                    <th id="thPrice">Prix (DA)</th>
+                                    <th id="thTVA">TVA</th>
+                                    <th id="thValue">Valeur</th>
+                                    <th id="thStatus">Statut</th>
+                                    <th id="thActions">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="stockTable"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== TAB 3: INVENTAIRE (NEW) ==================== -->
+            <div class="tab-content" id="inventory-tab">
+                <div class="section-card">
+                    <div class="section-header">
+                        <div class="section-title">
+                            <span class="section-icon">📋</span>
+                            <span id="sectionInventory">Inventaire Journalier</span>
+                        </div>
+                        <div style="display:flex;gap:0.8rem;align-items:center;">
+                            <button class="btn btn-primary" onclick="saveInventory()" id="btnSaveInv">💾 Enregistrer Inventaire</button>
+                            <button class="btn btn-secondary" onclick="exportInventory()" id="btnExportInv">📥 Exporter</button>
+                        </div>
+                    </div>
+
+                    <div class="inv-date-picker">
+                        <label id="invDateLabel" style="font-weight:700;">📅 Date de l'inventaire :</label>
+                        <input type="date" id="invDate" onchange="loadInventoryForDate()">
+                    </div>
+
+                    <div class="inv-summary" id="invSummaryBar">
+                        <div class="inv-stat success">
+                            <div class="inv-stat-value" id="invStatMatch">0</div>
+                            <div class="inv-stat-label" id="invStatMatchLabel">Conformes</div>
+                        </div>
+                        <div class="inv-stat warning">
+                            <div class="inv-stat-value" id="invStatDiff">0</div>
+                            <div class="inv-stat-label" id="invStatDiffLabel">Écarts</div>
+                        </div>
+                        <div class="inv-stat danger">
+                            <div class="inv-stat-value" id="invStatMissing">0</div>
+                            <div class="inv-stat-label" id="invStatMissingLabel">Non comptés</div>
+                        </div>
+                        <div class="inv-stat">
+                            <div class="inv-stat-value" id="invStatTotal">0</div>
+                            <div class="inv-stat-label" id="invStatTotalLabel">Total Produits</div>
+                        </div>
+                    </div>
+
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th id="invThRef">Réf</th>
+                                    <th id="invThProduct">Produit</th>
+                                    <th id="invThCategory">Catégorie</th>
+                                    <th id="invThTheorical">Qté Théorique</th>
+                                    <th id="invThCounted">Qté Comptée</th>
+                                    <th id="invThDiff">Écart</th>
+                                    <th id="invThStatus">Statut</th>
+                                </tr>
+                            </thead>
+                            <tbody id="inventoryTable"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Inventory History -->
+                <div class="section-card">
+                    <div class="section-header">
+                        <div class="section-title">
+                            <span class="section-icon">📜</span>
+                            <span id="sectionInvHistory">Historique des Inventaires</span>
+                        </div>
+                    </div>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th id="invHistDate">Date</th>
+                                    <th id="invHistTotal">Total Produits</th>
+                                    <th id="invHistMatch">Conformes</th>
+                                    <th id="invHistDiff">Écarts</th>
+                                    <th id="invHistAccuracy">Exactitude</th>
+                                    <th id="invHistActions">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="inventoryHistoryTable"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== TAB 4: Surventes ==================== -->
+            <div class="tab-content" id="oversales-tab">
+                <div class="section-card">
+                    <div class="section-header">
+                        <div class="section-title">
+                            <span class="section-icon">🔴</span>
+                            <span id="sectionOversales">Détection Surventes</span>
+                        </div>
+                    </div>
+                    <div class="alert alert-warning">
+                        <span class="alert-icon">ℹ️</span>
+                        <div class="alert-content">
+                            <strong id="oversalesInfoTitle">Survente :</strong>
+                            <span id="oversalesInfoText"> Quand le stock disponible est insuffisant pour honorer toutes les commandes.</span>
+                        </div>
+                    </div>
+                    <div id="oversalesContent">
+                        <p style="text-align:center;padding:3rem;color:#888;" id="noOversalesMsg">
+                            ✅ Aucune survente détectée actuellement
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== TAB 5: Analyses ==================== -->
+            <div class="tab-content" id="analysis-tab">
+                <div class="section-card">
+                    <div class="section-header">
+                        <div class="section-title">
+                            <span class="section-icon">📈</span>
+                            <span id="sectionAnalysis">Analyses & Rapports</span>
+                        </div>
+                        <button class="btn btn-secondary" onclick="exportAllData()" id="btnExport">
+                            📥 Exporter Tout (Excel)
+                        </button>
+                    </div>
+                    <div class="dashboard">
+                        <div class="kpi-card">
+                            <div class="kpi-title" id="anlRotation">Taux de Rotation</div>
+                            <div class="kpi-value">4.2x</div>
+                            <div class="kpi-subtitle" id="anlRotationSub">Excellent (objectif: 4-6x)</div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-title" id="anlCoverage">Couverture Stock</div>
+                            <div class="kpi-value">35j</div>
+                            <div class="kpi-subtitle" id="anlCoverageSub">Bon (objectif: 30-60j)</div>
+                        </div>
+                        <div class="kpi-card warning">
+                            <div class="kpi-title" id="anlRupture">Taux Rupture</div>
+                            <div class="kpi-value">3.2%</div>
+                            <div class="kpi-subtitle" id="anlRuptureSub">Acceptable (objectif: &lt;2%)</div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-title" id="anlAccuracy">Exactitude Inventaire</div>
+                            <div class="kpi-value">97%</div>
+                            <div class="kpi-subtitle" id="anlAccuracySub">Bon (objectif: &gt;95%)</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: Product ==================== -->
+    <div class="modal" id="productModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title" id="productModalTitle">Nouveau Produit</div>
+                <span class="close-modal" onclick="closeModals()">✕</span>
+            </div>
+            <form id="productForm" onsubmit="saveProduct(event)">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label id="formLabelRef">Référence *</label>
+                        <input type="text" id="prodRef" required>
+                    </div>
+                    <div class="form-group">
+                        <label id="formLabelName">Nom Produit *</label>
+                        <input type="text" id="prodName" required>
+                    </div>
+                    <div class="form-group">
+                        <label id="formLabelCategory">Catégorie *</label>
+                        <select id="prodCategory" required>
+                            <option value="">--</option>
+                            <option value="Alimentaire" id="optCatAlimentaire">Alimentaire</option>
+                            <option value="Épicerie" id="optCatEpicerie">Épicerie</option>
+                            <option value="Boissons" id="optCatBoissons">Boissons</option>
+                            <option value="Hygiène" id="optCatHygiene">Hygiène</option>
+                            <option value="Entretien" id="optCatEntretien">Entretien</option>
+                            <option value="Frais" id="optCatFrais">Produits Frais</option>
+                            <option value="Surgelés" id="optCatSurgeles">Surgelés</option>
+                            <option value="Autre" id="optCatAutre">Autre</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label id="formLabelQty">Quantité Stock *</label>
+                        <input type="number" id="prodQty" min="0" required>
+                    </div>
+                    <div class="form-group">
+                        <label id="formLabelMin">Seuil Minimum *</label>
+                        <input type="number" id="prodMin" min="0" required>
+                    </div>
+                    <div class="form-group">
+                        <label id="formLabelPrice">Prix Unitaire (DA) *</label>
+                        <input type="number" id="prodPrice" min="0" step="0.01" required>
+                    </div>
+                    <div class="form-group">
+                        <label id="formLabelTVA">TVA *</label>
+                        <select id="prodTVA" required>
+                            <option value="19" id="optTVA19">19% (Standard)</option>
+                            <option value="9" id="optTVA9">9% (Réduit)</option>
+                            <option value="0" id="optTVA0">0% (Exonéré)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label id="formLabelSupplier">Fournisseur</label>
+                        <input type="text" id="prodSupplier">
+                    </div>
+                </div>
+                <div class="form-group" style="grid-column:1/-1;">
+                    <label style="display:flex;align-items:center;gap:0.5rem;">
+                        <input type="checkbox" id="prodRegulated" style="width:auto;">
+                        <span id="formLabelRegulated">⚖️ Prix Réglementé (Huile, Sucre, Lait)</span>
+                    </label>
+                </div>
+                <div style="display:flex;gap:1rem;margin-top:2rem;">
+                    <button type="submit" class="btn btn-primary" style="flex:1;" id="formBtnSave">💾 Enregistrer</button>
+                    <button type="button" class="btn btn-secondary" onclick="closeModals()" id="formBtnCancel">Annuler</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+    // =====================================================================
+    //  CONFIGURATION SERVEUR - MODIFIEZ CES VALEURS
+    // =====================================================================
+    const LICENSE_CONFIG = {
+        // URL de votre serveur de licence - à remplacer par votre propre URL
+        serverUrl: 'https://votre-serveur.com/api/license',
+        // Clé API pour sécuriser les requêtes
+        apiKey: 'VOTRE_CLE_API_SECRETE',
+        // Intervalle de vérification (en minutes) - vérifie périodiquement
+        checkInterval: 30
+    };
+
+    // =====================================================================
+    //  SYSTÈME D'AUTHENTIFICATION & LICENCE
+    // =====================================================================
+    let currentSession = null;
+
+    async function doLogin() {
+        const user = document.getElementById('loginUser').value.trim();
+        const pass = document.getElementById('loginPass').value;
+        const errEl = document.getElementById('loginError');
+        const btn = document.getElementById('loginBtn');
+
+        if (!user || !pass) {
+            errEl.textContent = T('loginErrorEmpty');
+            errEl.style.display = 'block';
+            return;
+        }
+
+        btn.disabled = true;
+        btn.textContent = T('loginLoading');
+        errEl.style.display = 'none';
+
+        try {
+            const response = await fetch(LICENSE_CONFIG.serverUrl + '/login', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-API-Key': LICENSE_CONFIG.apiKey
+                },
+                body: JSON.stringify({ username: user, password: pass })
+            });
+
+            if (!response.ok) {
+                throw new Error('AUTH_FAILED');
+            }
+
+            const data = await response.json();
+
+            if (data.status === 'blocked' || data.status === 'expired') {
+                showExpiredOverlay(data.message || T('licenseExpiredMsg'));
+                btn.disabled = false;
+                btn.textContent = T('loginBtnText');
+                return;
+            }
+
+            if (data.status === 'trial') {
+                const trialEl = document.getElementById('trialInfo');
+                trialEl.textContent = T('trialDaysLeft').replace('{days}', data.daysLeft || '?');
+                trialEl.style.display = 'block';
+                setTimeout(() => { trialEl.style.display = 'none'; }, 5000);
+            }
+
+            currentSession = {
+                token: data.token,
+                user: user,
+                status: data.status,
+                expiresAt: data.expiresAt
+            };
+
+            localStorage.setItem('lt_session', JSON.stringify(currentSession));
+            showApp();
+
+        } catch (err) {
+            // MODE HORS-LIGNE / DÉVELOPPEMENT : Permet la connexion locale
+            // Pour la production, supprimez ce bloc et gardez seulement le message d'erreur
+            if (err.message === 'AUTH_FAILED' || err.name === 'TypeError') {
+                // Vérification locale de secours (pour dev/démo)
+                if (user === 'admin' && pass === 'logitoolsdz2024') {
+                    currentSession = { token: 'local', user: user, status: 'active' };
+                    localStorage.setItem('lt_session', JSON.stringify(currentSession));
+                    showApp();
+                    return;
+                }
+                errEl.textContent = T('loginErrorBad');
+                errEl.style.display = 'block';
+            } else {
+                errEl.textContent = T('loginErrorNetwork');
+                errEl.style.display = 'block';
+            }
+        }
+
+        btn.disabled = false;
+        btn.textContent = T('loginBtnText');
+    }
+
+    function showApp() {
+        document.getElementById('loginOverlay').classList.add('hidden');
+        document.getElementById('mainApp').classList.add('active');
+        initApp();
+        startLicenseCheck();
+    }
+
+    function doLogout() {
+        localStorage.removeItem('lt_session');
+        currentSession = null;
+        document.getElementById('mainApp').classList.remove('active');
+        document.getElementById('loginOverlay').classList.remove('hidden');
+        document.getElementById('loginUser').value = '';
+        document.getElementById('loginPass').value = '';
+    }
+
+    function showExpiredOverlay(msg) {
+        document.getElementById('expiredMsg').textContent = msg || T('licenseExpiredMsg');
+        document.getElementById('licenseExpiredOverlay').classList.add('active');
+    }
+
+    // Vérification périodique de la licence
+    function startLicenseCheck() {
+        setInterval(async () => {
+            if (!currentSession || currentSession.token === 'local') return;
+            try {
+                const resp = await fetch(LICENSE_CONFIG.serverUrl + '/check', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer ' + currentSession.token,
+                        'X-API-Key': LICENSE_CONFIG.apiKey
+                    }
+                });
+                const data = await resp.json();
+                if (data.status === 'blocked' || data.status === 'expired') {
+                    showExpiredOverlay(data.message);
+                }
+            } catch (e) { /* Silently fail if offline */ }
+        }, LICENSE_CONFIG.checkInterval * 60 * 1000);
+    }
+
+    // Auto-login si session existante
+    (function checkExistingSession() {
+        const saved = localStorage.getItem('lt_session');
+        if (saved) {
+            currentSession = JSON.parse(saved);
+            showApp();
+        }
+    })();
+
+    // =====================================================================
+    //  DONNÉES
+    // =====================================================================
+    let products = JSON.parse(localStorage.getItem('alg_products')) || [];
+    let inventoryData = JSON.parse(localStorage.getItem('alg_inventory')) || {};
+    let editingProductId = null;
+    let currentLang = localStorage.getItem('app_lang') || 'fr';
+
+    // =====================================================================
+    //  TRADUCTIONS COMPLÈTES
+    // =====================================================================
+    const translations = {
+        fr: {
+            // App
+            appTitle: 'LogiTools DZ', appSubtitle: 'Système de Gestion Commercial',
+            // Tabs
+            tabDashboard: '📊 Tableau de Bord', tabStock: '📦 Stock', tabInventory: '📋 Inventaire',
+            tabOversales: '🔴 Surventes', tabAnalysis: '📈 Analyses',
+            langText: 'عربية', logoutBtn: '🚪 Déconnexion',
+            // KPIs
+            kpiProducts: 'Produits en Stock', kpiValue: 'Valeur Totale', kpiAlerts: 'Alertes Seuil',
+            kpiRuptures: 'Ruptures', kpiRotation: 'Rotation Stock',
+            kpiRefActive: 'Références actives', kpiStockValue: 'Valorisation stock',
+            kpiToReorder: 'Produits à réapprovisionner', kpiOutStock: 'Stock épuisé',
+            kpiPerYear: 'Fois par an', kpiExcellent: 'Excellent',
+            // Sections
+            sectionStock: 'Gestion des Stocks', sectionOversales: 'Détection Surventes',
+            sectionAnalysis: 'Analyses & Rapports', sectionGraphics: 'Analyses Graphiques',
+            sectionInventory: 'Inventaire Journalier', sectionInvHistory: 'Historique des Inventaires',
+            // Buttons
+            btnNewProduct: '➕ Nouveau Produit', btnExport: '📥 Exporter Tout (Excel)',
+            btnSaveInv: '💾 Enregistrer Inventaire', btnExportInv: '📥 Exporter',
+            // Filters
+            filterAll: 'Tous', filterOk: 'Stock OK', filterLow: 'Stock Faible',
+            filterOut: 'Rupture', filterRegulated: '⚖️ Prix Réglementé',
+            // Table Headers - Stock
+            thRef: 'Réf', thProduct: 'Produit', thCategory: 'Catégorie', thQty: 'Qté',
+            thMin: 'Seuil Min', thPrice: 'Prix (DA)', thTVA: 'TVA', thValue: 'Valeur',
+            thStatus: 'Statut', thActions: 'Actions',
+            // Table Headers - Inventory
+            invThRef: 'Réf', invThProduct: 'Produit', invThCategory: 'Catégorie',
+            invThTheorical: 'Qté Théorique', invThCounted: 'Qté Comptée',
+            invThDiff: 'Écart', invThStatus: 'Statut',
+            invHistDate: 'Date', invHistTotal: 'Total Produits', invHistMatch: 'Conformes',
+            invHistDiff: 'Écarts', invHistAccuracy: 'Exactitude', invHistActions: 'Actions',
+            // Inventory
+            invDateLabel: '📅 Date de l\'inventaire :', invStatMatchLabel: 'Conformes',
+            invStatDiffLabel: 'Écarts', invStatMissingLabel: 'Non comptés', invStatTotalLabel: 'Total Produits',
+            invStatusMatch: '✅ Conforme', invStatusOver: '📈 Excédent', invStatusUnder: '📉 Manquant',
+            invStatusNotCounted: '⏳ Non compté', invSaved: 'Inventaire enregistré avec succès !',
+            invNoProducts: 'Aucun produit en stock. Ajoutez des produits d\'abord.',
+            invViewDetail: '👁️ Détail',
+            // Status
+            statusOk: 'Stock OK', statusLow: 'Stock Faible', statusOut: 'Rupture',
+            // Modal - Product
+            productModalTitleNew: 'Nouveau Produit', productModalTitleEdit: 'Modifier Produit',
+            formLabelRef: 'Référence *', formLabelName: 'Nom Produit *', formLabelCategory: 'Catégorie *',
+            formLabelQty: 'Quantité Stock *', formLabelMin: 'Seuil Minimum *',
+            formLabelPrice: 'Prix Unitaire (DA) *', formLabelTVA: 'TVA *', formLabelSupplier: 'Fournisseur',
+            formLabelRegulated: '⚖️ Prix Réglementé (Huile, Sucre, Lait)',
+            formBtnSave: '💾 Enregistrer', formBtnCancel: 'Annuler',
+            formSelectPlaceholder: '-- Sélectionnez --',
+            // Categories
+            optCatAlimentaire: 'Alimentaire', optCatEpicerie: 'Épicerie', optCatBoissons: 'Boissons',
+            optCatHygiene: 'Hygiène', optCatEntretien: 'Entretien', optCatFrais: 'Produits Frais',
+            optCatSurgeles: 'Surgelés', optCatAutre: 'Autre',
+            // TVA
+            optTVA19: '19% (Standard)', optTVA9: '9% (Réduit)', optTVA0: '0% (Exonéré)',
+            // Charts
+            chartCategory: '📦 Stock par Catégorie', chartTop5: '💰 Top 5 Produits (Valeur)',
+            chartOversales: '🔴 Surventes par Mois',
+            // Oversales
+            oversalesInfoTitle: 'Survente :', oversalesInfoText: ' Quand le stock disponible est insuffisant pour honorer toutes les commandes.',
+            noOversalesMsg: '✅ Aucune survente détectée actuellement',
+            // Analysis
+            anlRotation: 'Taux de Rotation', anlRotationSub: 'Excellent (objectif: 4-6x)',
+            anlCoverage: 'Couverture Stock', anlCoverageSub: 'Bon (objectif: 30-60j)',
+            anlRupture: 'Taux Rupture', anlRuptureSub: 'Acceptable (objectif: <2%)',
+            anlAccuracy: 'Exactitude Inventaire', anlAccuracySub: 'Bon (objectif: >95%)',
+            // Login
+            loginSubtitle: 'Connectez-vous à votre espace',
+            loginUserLabel: 'Identifiant', loginPassLabel: 'Mot de passe',
+            loginBtnText: 'Se connecter', loginLoading: 'Connexion...',
+            loginErrorEmpty: 'Veuillez remplir tous les champs.',
+            loginErrorBad: 'Identifiant ou mot de passe incorrect.',
+            loginErrorNetwork: 'Erreur de connexion au serveur.',
+            trialDaysLeft: '⏰ Il vous reste {days} jours d\'essai.',
+            // License
+            expiredTitle: 'Licence Expirée', licenseExpiredMsg: 'Votre période d\'essai est terminée. Pour continuer à utiliser LogiTools DZ, veuillez contacter notre équipe commerciale.',
+            expiredBtn: '📧 Contacter LogiTools DZ',
+            // Confirmations
+            confirmDelete: 'Supprimer ce produit ?',
+            // Alerts
+            alertLowStock: 'produits sous le seuil minimum', alertOutStock: 'produits en rupture totale'
+        },
+        ar: {
+            // App
+            appTitle: 'لوجي تولز الجزائر', appSubtitle: 'نظام الإدارة التجارية',
+            // Tabs
+            tabDashboard: '📊 لوحة القيادة', tabStock: '📦 المخزون', tabInventory: '📋 الجرد',
+            tabOversales: '🔴 المبيعات الزائدة', tabAnalysis: '📈 التحليلات',
+            langText: 'Français', logoutBtn: '🚪 تسجيل الخروج',
+            // KPIs
+            kpiProducts: 'المنتجات في المخزون', kpiValue: 'القيمة الإجمالية', kpiAlerts: 'تنبيهات الحد الأدنى',
+            kpiRuptures: 'المنتجات المنفذة', kpiRotation: 'دوران المخزون',
+            kpiRefActive: 'المراجع النشطة', kpiStockValue: 'قيمة المخزون',
+            kpiToReorder: 'منتجات للتموين', kpiOutStock: 'مخزون منفذ',
+            kpiPerYear: 'مرات في السنة', kpiExcellent: 'ممتاز',
+            // Sections
+            sectionStock: 'إدارة المخزون', sectionOversales: 'كشف المبيعات الزائدة',
+            sectionAnalysis: 'التحليلات والتقارير', sectionGraphics: 'الرسوم البيانية التحليلية',
+            sectionInventory: 'الجرد اليومي', sectionInvHistory: 'سجل الجرد',
+            // Buttons
+            btnNewProduct: '➕ منتج جديد', btnExport: '📥 تصدير الكل (Excel)',
+            btnSaveInv: '💾 حفظ الجرد', btnExportInv: '📥 تصدير',
+            // Filters
+            filterAll: 'الكل', filterOk: 'مخزون جيد', filterLow: 'مخزون منخفض',
+            filterOut: 'منفذ', filterRegulated: '⚖️ سعر محدد',
+            // Table Headers - Stock
+            thRef: 'المرجع', thProduct: 'المنتج', thCategory: 'الفئة', thQty: 'الكمية',
+            thMin: 'الحد الأدنى', thPrice: 'السعر (دج)', thTVA: 'الرسم', thValue: 'القيمة',
+            thStatus: 'الحالة', thActions: 'الإجراءات',
+            // Table Headers - Inventory
+            invThRef: 'المرجع', invThProduct: 'المنتج', invThCategory: 'الفئة',
+            invThTheorical: 'الكمية النظرية', invThCounted: 'الكمية المحسوبة',
+            invThDiff: 'الفرق', invThStatus: 'الحالة',
+            invHistDate: 'التاريخ', invHistTotal: 'إجمالي المنتجات', invHistMatch: 'مطابق',
+            invHistDiff: 'فروقات', invHistAccuracy: 'الدقة', invHistActions: 'الإجراءات',
+            // Inventory
+            invDateLabel: '📅 تاريخ الجرد :', invStatMatchLabel: 'مطابق',
+            invStatDiffLabel: 'فروقات', invStatMissingLabel: 'لم يُحسب', invStatTotalLabel: 'إجمالي المنتجات',
+            invStatusMatch: '✅ مطابق', invStatusOver: '📈 زيادة', invStatusUnder: '📉 نقص',
+            invStatusNotCounted: '⏳ لم يُحسب', invSaved: 'تم حفظ الجرد بنجاح!',
+            invNoProducts: 'لا توجد منتجات في المخزون. أضف منتجات أولاً.',
+            invViewDetail: '👁️ تفاصيل',
+            // Status
+            statusOk: 'مخزون جيد', statusLow: 'مخزون منخفض', statusOut: 'منفذ',
+            // Modal - Product
+            productModalTitleNew: 'منتج جديد', productModalTitleEdit: 'تعديل المنتج',
+            formLabelRef: 'المرجع *', formLabelName: 'اسم المنتج *', formLabelCategory: 'الفئة *',
+            formLabelQty: 'كمية المخزون *', formLabelMin: 'الحد الأدنى *',
+            formLabelPrice: 'السعر الوحدوي (دج) *', formLabelTVA: 'الرسم *', formLabelSupplier: 'المورد',
+            formLabelRegulated: '⚖️ سعر محدد (زيت، سكر، حليب)',
+            formBtnSave: '💾 حفظ', formBtnCancel: 'إلغاء',
+            formSelectPlaceholder: '-- اختر --',
+            // Categories
+            optCatAlimentaire: 'غذائي', optCatEpicerie: 'بقالة', optCatBoissons: 'مشروبات',
+            optCatHygiene: 'نظافة', optCatEntretien: 'صيانة', optCatFrais: 'منتجات طازجة',
+            optCatSurgeles: 'مجمدات', optCatAutre: 'أخرى',
+            // TVA
+            optTVA19: '19% (عادي)', optTVA9: '9% (مخفض)', optTVA0: '0% (معفى)',
+            // Charts
+            chartCategory: '📦 المخزون حسب الفئة', chartTop5: '💰 أفضل 5 منتجات (القيمة)',
+            chartOversales: '🔴 المبيعات الزائدة شهرياً',
+            // Oversales
+            oversalesInfoTitle: 'المبيعات الزائدة :', oversalesInfoText: ' عندما يكون المخزون المتاح غير كافٍ لتلبية جميع الطلبات.',
+            noOversalesMsg: '✅ لا توجد مبيعات زائدة حالياً',
+            // Analysis
+            anlRotation: 'معدل الدوران', anlRotationSub: 'ممتاز (الهدف: 4-6x)',
+            anlCoverage: 'تغطية المخزون', anlCoverageSub: 'جيد (الهدف: 30-60 يوم)',
+            anlRupture: 'معدل النفاد', anlRuptureSub: 'مقبول (الهدف: أقل من 2%)',
+            anlAccuracy: 'دقة الجرد', anlAccuracySub: 'جيد (الهدف: أكثر من 95%)',
+            // Login
+            loginSubtitle: 'سجّل الدخول إلى حسابك',
+            loginUserLabel: 'اسم المستخدم', loginPassLabel: 'كلمة المرور',
+            loginBtnText: 'تسجيل الدخول', loginLoading: 'جارٍ الاتصال...',
+            loginErrorEmpty: 'يرجى ملء جميع الحقول.',
+            loginErrorBad: 'اسم المستخدم أو كلمة المرور غير صحيحة.',
+            loginErrorNetwork: 'خطأ في الاتصال بالخادم.',
+            trialDaysLeft: '⏰ متبقي لديك {days} أيام تجريبية.',
+            // License
+            expiredTitle: 'انتهت الرخصة', licenseExpiredMsg: 'انتهت فترة التجربة الخاصة بك. للاستمرار في استخدام لوجي تولز الجزائر، يرجى التواصل مع فريقنا التجاري.',
+            expiredBtn: '📧 تواصل مع لوجي تولز الجزائر',
+            // Confirmations
+            confirmDelete: 'هل تريد حذف هذا المنتج؟',
+            // Alerts
+            alertLowStock: 'منتجات تحت الحد الأدنى', alertOutStock: 'منتجات منفذة تماماً'
+        }
+    };
+
+    // Helper: Get translation
+    function T(key) { return (translations[currentLang] && translations[currentLang][key]) || key; }
+
+    // =====================================================================
+    //  LANGUAGE FUNCTIONS
+    // =====================================================================
+    function toggleLanguage() {
+        currentLang = currentLang === 'fr' ? 'ar' : 'fr';
+        localStorage.setItem('app_lang', currentLang);
+        applyTranslations();
+        if (currentLang === 'ar') {
+            document.body.classList.add('rtl');
+            document.documentElement.setAttribute('dir', 'rtl');
+            document.documentElement.setAttribute('lang', 'ar');
+        } else {
+            document.body.classList.remove('rtl');
+            document.documentElement.setAttribute('dir', 'ltr');
+            document.documentElement.setAttribute('lang', 'fr');
+        }
+    }
+
+    function applyTranslations() {
+        const t = translations[currentLang];
+        // Update all elements with matching IDs
+        Object.keys(t).forEach(key => {
+            const el = document.getElementById(key);
+            if (el) {
+                if (el.tagName === 'OPTION') {
+                    el.textContent = t[key];
+                } else if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {
+                    // Don't overwrite input values
+                } else if (el.tagName === 'BUTTON') {
+                    el.innerHTML = t[key];
+                } else {
+                    el.textContent = t[key];
+                }
+            }
+        });
+        // Update language button icon
+        document.getElementById('langIcon').textContent = currentLang === 'fr' ? '🇫🇷' : '🇸🇦';
+        // Update login screen too
+        document.getElementById('loginBtn').textContent = T('loginBtnText');
+        // Re-render data
+        if (document.getElementById('mainApp').classList.contains('active')) {
+            updateDashboard();
+            renderStock();
+            renderInventory();
+        }
+    }
+
+    // =====================================================================
+    //  INIT
+    // =====================================================================
+    function initApp() {
+        // Set today's date for inventory
+        const today = new Date().toISOString().split('T')[0];
+        document.getElementById('invDate').value = today;
+
+        applyTranslations();
+        if (currentLang === 'ar') {
+            document.body.classList.add('rtl');
+            document.documentElement.setAttribute('dir', 'rtl');
+            document.documentElement.setAttribute('lang', 'ar');
+        }
+
+        if (products.length === 0) {
+            products = [
+                { id: Date.now()+1, ref:'ALG001', name:'Huile Raffinée 1L', category:'Alimentaire', quantity:45, minThreshold:20, price:350, tva:9, supplier:'Cevital', regulated:true },
+                { id: Date.now()+2, ref:'ALG002', name:'Sucre Blanc 1Kg', category:'Épicerie', quantity:12, minThreshold:25, price:180, tva:9, supplier:'La Belle', regulated:true },
+                { id: Date.now()+3, ref:'ALG003', name:'Semoule Fine', category:'Épicerie', quantity:78, minThreshold:30, price:120, tva:9, supplier:'Local', regulated:false },
+                { id: Date.now()+4, ref:'ALG004', name:'Lait en Poudre', category:'Alimentaire', quantity:0, minThreshold:15, price:450, tva:9, supplier:'Giplait', regulated:true },
+                { id: Date.now()+5, ref:'ALG005', name:'Savon Liquide 1L', category:'Hygiène', quantity:34, minThreshold:10, price:280, tva:19, supplier:'Henkel', regulated:false },
+            ];
+            saveData();
+        }
+        updateDashboard();
+        renderStock();
+        renderInventory();
+        renderInventoryHistory();
+        renderCharts();
+    }
+
+    function saveData() {
+        localStorage.setItem('alg_products', JSON.stringify(products));
+        localStorage.setItem('alg_inventory', JSON.stringify(inventoryData));
+    }
+
+    // =====================================================================
+    //  TABS
+    // =====================================================================
+    function switchTab(tabName) {
+        document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+        document.getElementById(tabName + '-tab').classList.add('active');
+        document.querySelector(`[data-tab="${tabName}"]`).classList.add('active');
+        if (tabName === 'inventory') { renderInventory(); }
+    }
+
+    // =====================================================================
+    //  DASHBOARD
+    // =====================================================================
+    function updateDashboard() {
+        const totalProducts = products.length;
+        const totalValue = products.reduce((sum, p) => sum + (p.quantity * p.price), 0);
+        const lowStock = products.filter(p => p.quantity > 0 && p.quantity <= p.minThreshold).length;
+        const outStock = products.filter(p => p.quantity === 0).length;
+
+        document.getElementById('totalProducts').textContent = totalProducts;
+        document.getElementById('totalValue').textContent = totalValue.toLocaleString('fr-DZ') + ' DA';
+        document.getElementById('lowStockAlerts').textContent = lowStock;
+        document.getElementById('outOfStock').textContent = outStock;
+        showAlerts(lowStock, outStock);
+    }
+
+    function showAlerts(lowStock, outStock) {
+        const section = document.getElementById('alertsSection');
+        let html = '';
+        if (outStock > 0) {
+            html += `<div class="alert alert-danger"><span class="alert-icon">🚨</span><div class="alert-content"><strong>${outStock}</strong> ${T('alertOutStock')}</div></div>`;
+        }
+        if (lowStock > 0) {
+            html += `<div class="alert alert-warning"><span class="alert-icon">⚠️</span><div class="alert-content"><strong>${lowStock}</strong> ${T('alertLowStock')}</div></div>`;
+        }
+        section.innerHTML = html;
+    }
+
+    // =====================================================================
+    //  STOCK MANAGEMENT
+    // =====================================================================
+    function renderStock() {
+        const tbody = document.getElementById('stockTable');
+        tbody.innerHTML = products.map(p => {
+            const totalValue = p.quantity * p.price;
+            const status = getProductStatus(p);
+            return `<tr>
+                <td><strong>${p.ref}</strong></td>
+                <td>${p.name} ${p.regulated ? '⚖️' : ''}</td>
+                <td>${p.category}</td>
+                <td><strong>${p.quantity}</strong></td>
+                <td>${p.minThreshold}</td>
+                <td>${p.price.toLocaleString('fr-DZ')} DA</td>
+                <td>${p.tva}%</td>
+                <td><strong>${totalValue.toLocaleString('fr-DZ')} DA</strong></td>
+                <td>${status.badge}</td>
+                <td>
+                    <button class="btn btn-secondary btn-sm" onclick="editProduct(${p.id})">✏️</button>
+                    <button class="btn btn-danger btn-sm" onclick="deleteProduct(${p.id})">🗑️</button>
+                </td>
+            </tr>`;
+        }).join('');
+    }
+
+    function getProductStatus(p) {
+        if (p.quantity === 0) return { status: 'out', badge: `<span class="badge badge-danger">${T('statusOut')}</span>` };
+        if (p.quantity <= p.minThreshold) return { status: 'low', badge: `<span class="badge badge-warning">${T('statusLow')}</span>` };
+        return { status: 'ok', badge: `<span class="badge badge-success">${T('statusOk')}</span>` };
+    }
+
+    function filterStock(filter) {
+        document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+        event.target.classList.add('active');
+
+        let filtered = products;
+        if (filter === 'ok') filtered = products.filter(p => p.quantity > p.minThreshold);
+        else if (filter === 'low') filtered = products.filter(p => p.quantity > 0 && p.quantity <= p.minThreshold);
+        else if (filter === 'out') filtered = products.filter(p => p.quantity === 0);
+        else if (filter === 'regulated') filtered = products.filter(p => p.regulated);
+
+        renderStockFiltered(filtered);
+    }
+
+    function renderStockFiltered(filteredProducts) {
+        const tbody = document.getElementById('stockTable');
+        tbody.innerHTML = filteredProducts.map(p => {
+            const totalValue = p.quantity * p.price;
+            const status = getProductStatus(p);
+            return `<tr>
+                <td><strong>${p.ref}</strong></td>
+                <td>${p.name} ${p.regulated ? '⚖️' : ''}</td>
+                <td>${p.category}</td>
+                <td><strong>${p.quantity}</strong></td>
+                <td>${p.minThreshold}</td>
+                <td>${p.price.toLocaleString('fr-DZ')} DA</td>
+                <td>${p.tva}%</td>
+                <td><strong>${totalValue.toLocaleString('fr-DZ')} DA</strong></td>
+                <td>${status.badge}</td>
+                <td>
+                    <button class="btn btn-secondary btn-sm" onclick="editProduct(${p.id})">✏️</button>
+                    <button class="btn btn-danger btn-sm" onclick="deleteProduct(${p.id})">🗑️</button>
+                </td>
+            </tr>`;
+        }).join('');
+    }
+
+    function openProductModal() {
+        editingProductId = null;
+        document.getElementById('productModalTitle').textContent = T('productModalTitleNew');
+        document.getElementById('productForm').reset();
+        document.getElementById('productModal').classList.add('active');
+    }
+
+    function editProduct(id) {
+        const product = products.find(p => p.id === id);
+        if (!product) return;
+        editingProductId = id;
+        document.getElementById('productModalTitle').textContent = T('productModalTitleEdit');
+        document.getElementById('prodRef').value = product.ref;
+        document.getElementById('prodName').value = product.name;
+        document.getElementById('prodCategory').value = product.category;
+        document.getElementById('prodQty').value = product.quantity;
+        document.getElementById('prodMin').value = product.minThreshold;
+        document.getElementById('prodPrice').value = product.price;
+        document.getElementById('prodTVA').value = product.tva;
+        document.getElementById('prodSupplier').value = product.supplier || '';
+        document.getElementById('prodRegulated').checked = product.regulated;
+        document.getElementById('productModal').classList.add('active');
+    }
+
+    function saveProduct(e) {
+        e.preventDefault();
+        const product = {
+            id: editingProductId || Date.now(),
+            ref: document.getElementById('prodRef').value,
+            name: document.getElementById('prodName').value,
+            category: document.getElementById('prodCategory').value,
+            quantity: parseInt(document.getElementById('prodQty').value),
+            minThreshold: parseInt(document.getElementById('prodMin').value),
+            price: parseFloat(document.getElementById('prodPrice').value),
+            tva: parseInt(document.getElementById('prodTVA').value),
+            supplier: document.getElementById('prodSupplier').value,
+            regulated: document.getElementById('prodRegulated').checked
+        };
+        if (editingProductId) {
+            const index = products.findIndex(p => p.id === editingProductId);
+            products[index] = product;
+        } else {
+            products.push(product);
+        }
+        saveData(); updateDashboard(); renderStock(); renderCharts(); closeModals();
+    }
+
+    function deleteProduct(id) {
+        if (!confirm(T('confirmDelete'))) return;
+        products = products.filter(p => p.id !== id);
+        saveData(); updateDashboard(); renderStock(); renderCharts();
+    }
+
+    // =====================================================================
+    //  INVENTAIRE JOURNALIER
+    // =====================================================================
+    function renderInventory() {
+        const tbody = document.getElementById('inventoryTable');
+        const date = document.getElementById('invDate').value;
+
+        if (products.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:2rem;color:#888;">${T('invNoProducts')}</td></tr>`;
+            return;
+        }
+
+        const dayInv = inventoryData[date] || {};
+        let matchCount = 0, diffCount = 0, missingCount = 0;
+
+        tbody.innerHTML = products.map(p => {
+            const counted = dayInv[p.id];
+            const hasCounted = counted !== undefined && counted !== '';
+            let diff = '', diffClass = '', statusBadge = '';
+
+            if (hasCounted) {
+                const d = parseInt(counted) - p.quantity;
+                if (d === 0) { diff = '0'; diffClass = 'zero'; statusBadge = `<span class="badge badge-success">${T('invStatusMatch')}</span>`; matchCount++; }
+                else if (d > 0) { diff = '+' + d; diffClass = 'positive'; statusBadge = `<span class="badge badge-info">${T('invStatusOver')}</span>`; diffCount++; }
+                else { diff = '' + d; diffClass = 'negative'; statusBadge = `<span class="badge badge-danger">${T('invStatusUnder')}</span>`; diffCount++; }
+            } else {
+                diff = '-'; diffClass = 'zero'; statusBadge = `<span class="badge badge-warning">${T('invStatusNotCounted')}</span>`; missingCount++;
+            }
+
+            return `<tr>
+                <td><strong>${p.ref}</strong></td>
+                <td>${p.name}</td>
+                <td>${p.category}</td>
+                <td style="text-align:center;font-weight:700;">${p.quantity}</td>
+                <td style="text-align:center;">
+                    <input type="number" class="inv-input" value="${hasCounted ? counted : ''}" min="0"
+                        data-product-id="${p.id}" onchange="onInventoryInput(this)" placeholder="...">
+                </td>
+                <td style="text-align:center;"><span class="inv-diff ${diffClass}">${diff}</span></td>
+                <td>${statusBadge}</td>
+            </tr>`;
+        }).join('');
+
+        // Update summary
+        document.getElementById('invStatMatch').textContent = matchCount;
+        document.getElementById('invStatDiff').textContent = diffCount;
+        document.getElementById('invStatMissing').textContent = missingCount;
+        document.getElementById('invStatTotal').textContent = products.length;
+    }
+
+    function onInventoryInput(input) {
+        const date = document.getElementById('invDate').value;
+        const productId = input.dataset.productId;
+        if (!inventoryData[date]) inventoryData[date] = {};
+        inventoryData[date][productId] = input.value;
+        saveData();
+        renderInventory();
+    }
+
+    function loadInventoryForDate() {
+        renderInventory();
+    }
+
+    function saveInventory() {
+        const date = document.getElementById('invDate').value;
+        if (!inventoryData[date]) inventoryData[date] = {};
+        // Collect all inputs
+        document.querySelectorAll('.inv-input').forEach(input => {
+            if (input.value !== '') {
+                inventoryData[date][input.dataset.productId] = input.value;
+            }
+        });
+        saveData();
+        renderInventory();
+        renderInventoryHistory();
+        alert(T('invSaved'));
+    }
+
+    function renderInventoryHistory() {
+        const tbody = document.getElementById('inventoryHistoryTable');
+        const dates = Object.keys(inventoryData).sort().reverse();
+
+        if (dates.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:2rem;color:#888;">-</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = dates.map(date => {
+            const dayInv = inventoryData[date];
+            let total = products.length, match = 0, diffs = 0;
+            products.forEach(p => {
+                const counted = dayInv[p.id];
+                if (counted !== undefined && counted !== '') {
+                    if (parseInt(counted) === p.quantity) match++;
+                    else diffs++;
+                }
+            });
+            const counted = match + diffs;
+            const accuracy = counted > 0 ? Math.round((match / counted) * 100) : 0;
+            return `<tr>
+                <td><strong>${date}</strong></td>
+                <td>${total}</td>
+                <td><span style="color:var(--success);font-weight:700;">${match}</span></td>
+                <td><span style="color:var(--danger);font-weight:700;">${diffs}</span></td>
+                <td><span class="badge ${accuracy >= 95 ? 'badge-success' : accuracy >= 80 ? 'badge-warning' : 'badge-danger'}">${accuracy}%</span></td>
+                <td><button class="btn btn-secondary btn-sm" onclick="document.getElementById('invDate').value='${date}';renderInventory();">${T('invViewDetail')}</button></td>
+            </tr>`;
+        }).join('');
+    }
+
+    function exportInventory() {
+        const date = document.getElementById('invDate').value;
+        const dayInv = inventoryData[date] || {};
+        let csv = `INVENTAIRE LOGITOOLZ DZ - ${date}\n\n`;
+        csv += 'Réf,Produit,Catégorie,Qté Théorique,Qté Comptée,Écart,Statut\n';
+        products.forEach(p => {
+            const counted = dayInv[p.id];
+            const hasCounted = counted !== undefined && counted !== '';
+            const diff = hasCounted ? (parseInt(counted) - p.quantity) : 'N/A';
+            const status = !hasCounted ? 'Non compté' : (diff === 0 ? 'Conforme' : diff > 0 ? 'Excédent' : 'Manquant');
+            csv += `${p.ref},"${p.name}",${p.category},${p.quantity},${hasCounted ? counted : ''},${diff},${status}\n`;
+        });
+
+        const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `inventaire-${date}.csv`;
+        a.click();
+    }
+
+    // =====================================================================
+    //  CHARTS
+    // =====================================================================
+    let categoryChart, valueChart, oversalesChart;
+
+    function renderCharts() {
+        const categoryData = {};
+        products.forEach(p => { categoryData[p.category] = (categoryData[p.category] || 0) + p.quantity; });
+
+        if (categoryChart) categoryChart.destroy();
+        categoryChart = new Chart(document.getElementById('categoryChart'), {
+            type: 'doughnut',
+            data: { labels: Object.keys(categoryData), datasets: [{ data: Object.values(categoryData), backgroundColor: ['#006233','#D21034','#E8D5B7','#00853D','#C4A57B','#D4A574','#C7522A'] }] },
+            options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+        });
+
+        const sortedByValue = [...products].map(p => ({ name: p.name, value: p.quantity * p.price })).sort((a,b) => b.value - a.value).slice(0, 5);
+        if (valueChart) valueChart.destroy();
+        valueChart = new Chart(document.getElementById('valueChart'), {
+            type: 'bar',
+            data: { labels: sortedByValue.map(p => p.name), datasets: [{ label: 'Valeur (DA)', data: sortedByValue.map(p => p.value), backgroundColor: '#006233' }] },
+            options: { responsive: true, plugins: { legend: { display: false } } }
+        });
+
+        if (oversalesChart) oversalesChart.destroy();
+        oversalesChart = new Chart(document.getElementById('oversalesChart'), {
+            type: 'bar',
+            data: { labels: ['Jan','Fév','Mar','Avr','Mai','Juin'], datasets: [{ label: 'Surventes', data: [2,5,1,3,0,2], backgroundColor: '#D21034' }] },
+            options: { responsive: true, plugins: { legend: { display: false } } }
+        });
+    }
+
+    // =====================================================================
+    //  MODALS & EXPORT
+    // =====================================================================
+    function closeModals() {
+        document.getElementById('productModal').classList.remove('active');
+    }
+
+    function exportAllData() {
+        let csv = 'LOGITOOLS DZ - EXPORT COMPLET\n\n';
+        csv += 'STOCK\n';
+        csv += 'Réf,Produit,Catégorie,Qté,Seuil Min,Prix DA,TVA,Valeur,Fournisseur,Réglementé\n';
+        products.forEach(p => {
+            csv += `${p.ref},"${p.name}",${p.category},${p.quantity},${p.minThreshold},${p.price},${p.tva}%,${p.quantity*p.price},"${p.supplier||''}",${p.regulated?'Oui':'Non'}\n`;
+        });
+        const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `logitools-export-${new Date().toISOString().split('T')[0]}.csv`;
+        a.click();
+    }
+
+    // Apply initial translations to login screen
+    applyTranslations();
+    </script>
+</body>
+</html>
